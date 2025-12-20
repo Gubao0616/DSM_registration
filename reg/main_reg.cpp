@@ -10,8 +10,7 @@
 #include <algorithm>
 #include <sstream>
 #include <iterator>
-#define _SILENCE_EXPERIMENTAL_FILESYSTEM_DEPRECATION_WARNING
-#include <experimental/filesystem>
+#include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <chrono>
@@ -24,7 +23,7 @@
 #include <nanoflann.hpp>
 #include <chrono>
 using namespace std;
-namespace fs = std::experimental::filesystem;
+namespace fs = std::filesystem;
 using namespace std::chrono;
 #define PI 3.14159265;
 
@@ -936,7 +935,7 @@ public:
             double                          out_dist_sqr;
             nanoflann::KNNResultSet<double> resultSet(num_results);
             resultSet.init(&ret_index, &out_dist_sqr);
-            kd_index.findNeighbors(resultSet, &src_pt[0],nanoflann::SearchParams(10));
+            kd_index.findNeighbors(resultSet, &src_pt[0],nanoflann::SearchParameters(10));
 
             gs::Point ref_pt(cloud.pts[ret_index].x, cloud.pts[ret_index].y, cloud.pts[ret_index].z);
             gs::Point src_pt_point(src_pt[0], src_pt[1], src_pt[2]);
@@ -1082,7 +1081,7 @@ public:
                 double                          out_dist_sqr;
                 nanoflann::KNNResultSet<double> resultSet(num_results);
                 resultSet.init(&ret_index, &out_dist_sqr);
-                kd_index.findNeighbors(resultSet, &src_pt[0], nanoflann::SearchParams(10));
+                kd_index.findNeighbors(resultSet, &src_pt[0], nanoflann::SearchParameters(10));
 
                 gs::Point ref_pt(cloud.pts[ret_index].x, cloud.pts[ret_index].y, cloud.pts[ret_index].z);
                 gs::Point src_pt_point(src_pt[0], src_pt[1], src_pt[2]);
