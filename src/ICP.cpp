@@ -71,21 +71,19 @@ gs::ICPResult gs::GetRegistrationResultAndCorrespondences(std::vector<gs::Point*
 		gs::Point p, x;
 		int s_id = 0;
 		kdnode* kdnode_ = 0;
+		double max_distance_sq = max_distance * max_distance;
 #pragma omp for nowait
 		for (int i = 0; i < dynamicPointCloud.size(); i++)
 		{
-			//std::cout << i << std::endl;
-			int randSample = std::rand() % dynamicPointCloud.size();
-			randSample = i;
-			p = *dynamicPointCloud[randSample];
+			p = *dynamicPointCloud[i];
 			kdres* kdset1 = kd_nearest3f(tree, p.pos[0], p.pos[1], p.pos[2]);
 			kd_res_node(kdset1, &kdnode_);
 			s_id = kd2id[kdnode_];
 			x = *staticPointCloud[s_id];
-			distance= std::sqrt(square_error(&x, &p));
-			if (distance < max_distance) {
-				cost_private += pow(distance, 2.0);
-				corrs_set_private.push_back(gs::Correspondence(s_id, randSample));
+			double dist_sq = square_error(&x, &p);
+			if (dist_sq < max_distance_sq) {
+				cost_private += dist_sq;
+				corrs_set_private.push_back(gs::Correspondence(s_id, i));
 			}
 			kd_res_free(kdset1);
 		}
