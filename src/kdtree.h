@@ -113,6 +113,12 @@ struct kdres *kd_nearest_rangef(struct kdtree *tree, const float *pos, float ran
 struct kdres *kd_nearest_range3(struct kdtree *tree, double x, double y, double z, double range);
 struct kdres *kd_nearest_range3f(struct kdtree *tree, float x, float y, float z, float range);
 
+/*
+ * Allocation-free nearest neighbor search for 3D trees.
+ * Returns the nearest node directly.
+ */
+struct kdnode *kd_nearest_node3(struct kdtree *tree, double x, double y, double z);
+
 /* frees a result set returned by kd_nearest_range() */
 void kd_res_free(struct kdres *set);
 
