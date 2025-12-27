@@ -78,16 +78,21 @@ gs::ICPResult gs::GetRegistrationResultAndCorrespondences(std::vector<gs::Point*
 			int randSample = std::rand() % dynamicPointCloud.size();
 			randSample = i;
 			p = *dynamicPointCloud[randSample];
-			kdres* kdset1 = kd_nearest3f(tree, p.pos[0], p.pos[1], p.pos[2]);
-			kd_res_node(kdset1, &kdnode_);
-			s_id = kd2id[kdnode_];
-			x = *staticPointCloud[s_id];
-			distance= std::sqrt(square_error(&x, &p));
-			if (distance < max_distance) {
-				cost_private += pow(distance, 2.0);
-				corrs_set_private.push_back(gs::Correspondence(s_id, randSample));
+
+			// Optimized nearest neighbor search (allocation-free)
+			kdnode_ = kd_nearest_node3(tree, p.pos[0], p.pos[1], p.pos[2]);
+
+			if (kdnode_ != nullptr) {
+				// Retrieve index directly from node data
+				s_id = (int)(intptr_t)kdnode_->data;
+
+				x = *staticPointCloud[s_id];
+				distance= std::sqrt(square_error(&x, &p));
+				if (distance < max_distance) {
+					cost_private += pow(distance, 2.0);
+					corrs_set_private.push_back(gs::Correspondence(s_id, randSample));
+				}
 			}
-			kd_res_free(kdset1);
 		}
 #pragma omp critical
 		{
@@ -323,9 +328,12 @@ void gs::icp(std::vector<Point*> &dynamicPointCloud,
 	// create the kd tree
 	for (int i = 0; i < staticPointCloud.size(); i++)
 	{
-		kd_insert3(kdtree_, staticPointCloud[i]->pos[0], staticPointCloud[i]->pos[1], staticPointCloud[i]->pos[2], 0, &kdnode_);
-		kd2id.insert(std::make_pair(kdnode_, i));
+		// Store index directly in data pointer
+		kd_insert3(kdtree_, staticPointCloud[i]->pos[0], staticPointCloud[i]->pos[1], staticPointCloud[i]->pos[2], (void*)(intptr_t)i, &kdnode_);
 	}
+
+	// Clear kd2id as it's not used when index is stored in kdtree data, but function signature requires it
+	kd2id.clear();
 
 	gs::GetRegistrationResultAndCorrespondences(dynamicPointCloud, staticPointCloud, kdtree_, kd2id, sample_ratio,icp_para.max_distance,result);
 	for (int iter = 0; iter < maxIterations; iter++)
