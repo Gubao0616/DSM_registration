@@ -62,14 +62,6 @@ struct kdhyperrect {
 	double *min, *max;              /* minimum/maximum coords */
 };
 
-struct kdnode {
-	double *pos;
-	int dir;
-	void *data;
-
-	struct kdnode *left, *right;	/* negative/positive side */
-};
-
 struct res_node {
 	struct kdnode *item;
 	double dist_sq;
@@ -511,6 +503,36 @@ struct kdres *kd_nearest3f(struct kdtree *tree, float x, float y, float z)
 	pos[1] = y;
 	pos[2] = z;
 	return kd_nearest(tree, pos);
+}
+
+struct kdnode *kd_nearest_node3(struct kdtree *tree, double x, double y, double z)
+{
+	if (!tree || !tree->rect || tree->dim != 3) return 0;
+
+	double pos[3];
+	pos[0] = x;
+	pos[1] = y;
+	pos[2] = z;
+
+	/* Use stack-allocated hyperrect to avoid malloc */
+	double min[3], max[3];
+	struct kdhyperrect rect;
+	rect.dim = 3;
+	rect.min = min;
+	rect.max = max;
+
+	/* Copy tree bounds */
+	memcpy(min, tree->rect->min, 3 * sizeof(double));
+	memcpy(max, tree->rect->max, 3 * sizeof(double));
+
+	struct kdnode *result = tree->root;
+	double dist_sq = 0;
+	for (int i = 0; i < 3; i++)
+		dist_sq += SQ(result->pos[i] - pos[i]);
+
+	kd_nearest_i(tree->root, pos, &result, &dist_sq, &rect);
+
+	return result;
 }
 
 /* ---- nearest N search ---- */

@@ -81,6 +81,19 @@ struct kdres *kd_nearestf(struct kdtree *tree, const float *pos);
 struct kdres *kd_nearest3(struct kdtree *tree, double x, double y, double z);
 struct kdres *kd_nearest3f(struct kdtree *tree, float x, float y, float z);
 
+/* Find the nearest node from a given point (3D only), returning the node directly.
+ * avoiding memory allocation for result set.
+ */
+struct kdnode *kd_nearest_node3(struct kdtree *tree, double x, double y, double z);
+
+struct kdnode {
+	double *pos;
+	int dir;
+	void *data;
+
+	struct kdnode *left, *right;	/* negative/positive side */
+};
+
 /* Find the N nearest nodes from a given point.
  *
  * This function returns a pointer to a result set, with at most N elements,
