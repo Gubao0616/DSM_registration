@@ -1,0 +1,8 @@
+/app/build/CMakeFiles/edit_cache.dir
+/app/build/CMakeFiles/rebuild_cache.dir
+/app/build/reg/CMakeFiles/reg.dir
+/app/build/reg/CMakeFiles/edit_cache.dir
+/app/build/reg/CMakeFiles/rebuild_cache.dir
+/app/build/transform/CMakeFiles/transform.dir
+/app/build/transform/CMakeFiles/edit_cache.dir
+/app/build/transform/CMakeFiles/rebuild_cache.dir

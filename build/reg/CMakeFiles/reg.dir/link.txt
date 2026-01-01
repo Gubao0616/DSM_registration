@@ -1,0 +1,1 @@
+/usr/bin/c++ CMakeFiles/reg.dir/main_reg.cpp.o CMakeFiles/reg.dir/__/src/ICP.cpp.o CMakeFiles/reg.dir/__/src/kdtree.cpp.o CMakeFiles/reg.dir/__/src/example.cpp.o CMakeFiles/reg.dir/__/src/svd.cpp.o -o reg  /usr/lib/x86_64-linux-gnu/libgdal.so

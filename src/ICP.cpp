@@ -79,8 +79,12 @@ gs::ICPResult gs::GetRegistrationResultAndCorrespondences(std::vector<gs::Point*
 			randSample = i;
 			p = *dynamicPointCloud[randSample];
 			kdres* kdset1 = kd_nearest3f(tree, p.pos[0], p.pos[1], p.pos[2]);
-			kd_res_node(kdset1, &kdnode_);
-			s_id = kd2id[kdnode_];
+
+            // Use direct data access instead of map lookup
+            // kd_res_node(kdset1, &kdnode_);
+            // s_id = kd2id[kdnode_];
+            s_id = (int)(intptr_t)kd_res_item_data(kdset1);
+
 			x = *staticPointCloud[s_id];
 			distance= std::sqrt(square_error(&x, &p));
 			if (distance < max_distance) {
@@ -323,8 +327,9 @@ void gs::icp(std::vector<Point*> &dynamicPointCloud,
 	// create the kd tree
 	for (int i = 0; i < staticPointCloud.size(); i++)
 	{
-		kd_insert3(kdtree_, staticPointCloud[i]->pos[0], staticPointCloud[i]->pos[1], staticPointCloud[i]->pos[2], 0, &kdnode_);
-		kd2id.insert(std::make_pair(kdnode_, i));
+        // Store index directly in the node data (void*)
+		kd_insert3(kdtree_, staticPointCloud[i]->pos[0], staticPointCloud[i]->pos[1], staticPointCloud[i]->pos[2], (void*)(intptr_t)i, &kdnode_);
+		// kd2id.insert(std::make_pair(kdnode_, i));
 	}
 
 	gs::GetRegistrationResultAndCorrespondences(dynamicPointCloud, staticPointCloud, kdtree_, kd2id, sample_ratio,icp_para.max_distance,result);
