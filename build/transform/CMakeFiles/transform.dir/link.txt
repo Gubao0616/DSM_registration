@@ -1,0 +1,1 @@
+/usr/bin/c++ CMakeFiles/transform.dir/main_transform.cpp.o CMakeFiles/transform.dir/__/src/ICP.cpp.o CMakeFiles/transform.dir/__/src/kdtree.cpp.o CMakeFiles/transform.dir/__/src/example.cpp.o CMakeFiles/transform.dir/__/src/svd.cpp.o -o transform  /usr/lib/x86_64-linux-gnu/libgdal.so

@@ -27,7 +27,11 @@
 
 
 //10/30/2020
+#if defined(_WIN32)
+#include "dirent_win.h"
+#else
 #include <dirent.h>
+#endif
 #include <iostream>
 
 //! The strutil namespace
