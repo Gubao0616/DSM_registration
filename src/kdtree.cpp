@@ -62,13 +62,7 @@ struct kdhyperrect {
 	double *min, *max;              /* minimum/maximum coords */
 };
 
-struct kdnode {
-	double *pos;
-	int dir;
-	void *data;
-
-	struct kdnode *left, *right;	/* negative/positive side */
-};
+// struct kdnode defined in kdtree.h
 
 struct res_node {
 	struct kdnode *item;

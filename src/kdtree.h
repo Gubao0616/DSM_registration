@@ -35,7 +35,13 @@ struct kdtree;
 struct kdres;
 struct kdhyperrect;
 
-struct kdnode;
+struct kdnode {
+	double *pos;
+	int dir;
+	void *data;
+
+	struct kdnode *left, *right;	/* negative/positive side */
+};
 
 struct res_node;
 
