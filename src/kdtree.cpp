@@ -643,6 +643,10 @@ int kd_res_next(struct kdres *rset)
 	return rset->riter != 0;
 }
 
+void* kd_node_data(struct kdnode* node) {
+	return node->data;
+}
+
 void* kd_res_node(struct kdres* rset, kdnode** node) {
 	if (rset->riter) {
 		(*node) = rset->riter->item;

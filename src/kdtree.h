@@ -43,6 +43,7 @@ struct kdtree;
 
 struct kdres;
 
+void* kd_node_data(struct kdnode* node);
 void* kd_res_node(struct kdres* rset, kdnode** node);
 
 /* create a kd-tree for "k"-dimensional data */
