@@ -102,6 +102,7 @@ static void hyperrect_free(struct kdhyperrect *rect);
 static struct kdhyperrect* hyperrect_duplicate(const struct kdhyperrect *rect);
 static void hyperrect_extend(struct kdhyperrect *rect, const double *pos);
 static double hyperrect_dist_sq(struct kdhyperrect *rect, const double *pos);
+static void kd_nearest_i(struct kdnode *node, const double *pos, struct kdnode **result, double *result_dist_sq, struct kdhyperrect* rect);
 
 #ifdef USE_LIST_NODE_ALLOCATOR
 static struct res_node *alloc_resnode(void);
@@ -262,6 +263,38 @@ int kd_insert3f(struct kdtree *tree, float x, float y, float z, void *data,kdnod
 	buf[1] = y;
 	buf[2] = z;
 	return kd_insert(tree, buf, data,node);
+}
+
+struct kdnode *kd_nearest_node3(struct kdtree *tree, double x, double y, double z)
+{
+	struct kdhyperrect rect;
+	double min[3], max[3];
+	struct kdnode *result;
+	double dist_sq;
+	double pos[3] = {x, y, z};
+	int i;
+
+	if (!tree) return 0;
+	if (!tree->rect) return 0;
+	if (tree->dim != 3) return 0;
+
+	rect.dim = 3;
+	rect.min = min;
+	rect.max = max;
+
+	memcpy(rect.min, tree->rect->min, 3 * sizeof(double));
+	memcpy(rect.max, tree->rect->max, 3 * sizeof(double));
+
+	/* Our first guesstimate is the root node */
+	result = tree->root;
+	dist_sq = 0;
+	for (i = 0; i < 3; i++)
+		dist_sq += SQ(result->pos[i] - pos[i]);
+
+	/* Search for the nearest neighbour recursively */
+	kd_nearest_i(tree->root, pos, &result, &dist_sq, &rect);
+
+	return result;
 }
 
 static int find_nearest(struct kdnode *node, const double *pos, double range, struct res_node *list, int ordered, int dim)
@@ -700,6 +733,11 @@ void *kd_res_item3f(struct kdres *rset, float *x, float *y, float *z)
 void *kd_res_item_data(struct kdres *set)
 {
 	return kd_res_item(set, 0);
+}
+
+void *kd_node_data(struct kdnode *node)
+{
+	return node->data;
 }
 
 /* ---- hyperrectangle helpers ---- */
