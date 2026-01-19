@@ -145,7 +145,6 @@ namespace gs
 	ICPResult GetRegistrationResultAndCorrespondences(std::vector<gs::Point*>& dynamicPointCloud,
 		std::vector<gs::Point*>& staticPointCloud,
 		kdtree* tree,
-		std::unordered_map<kdnode*, int>& kd2id,
 		double sample_ratio,
 		double max_distance, 
 		ICPResult& result);
@@ -371,10 +370,10 @@ namespace gs
 
 	inline double square_error(Point* ps, Point* pd)
 	{
-		double err = pow(ps->pos[0] - pd->pos[0], double(2.0));
-		err += pow(ps->pos[1] - pd->pos[1], double(2.0));
-		err += pow(ps->pos[2] - pd->pos[2], double(2.0));
-		return err;
+		double dx = ps->pos[0] - pd->pos[0];
+		double dy = ps->pos[1] - pd->pos[1];
+		double dz = ps->pos[2] - pd->pos[2];
+		return dx * dx + dy * dy + dz * dz;
 	}
 
 	inline void copyMatToUV(double* mat, double** result)
