@@ -1,5 +1,6 @@
 #include "ICP.h"
 #include <algorithm>
+#include <cstdint>
 gs::ICPResult::ICPResult() {
 	std::vector<Correspondence> empty_set;
 	this->correspondence_set = empty_set;
@@ -53,7 +54,6 @@ void check_corr(std::vector<gs::Correspondence> corr_set) {
 gs::ICPResult gs::GetRegistrationResultAndCorrespondences(std::vector<gs::Point*>& dynamicPointCloud,
 	std::vector<gs::Point*>& staticPointCloud,
 	kdtree* tree,
-	std::unordered_map<kdnode*, int>& kd2id,
 	double sample_ratio,
 	double max_distance,
 	gs::ICPResult& result)
@@ -70,7 +70,6 @@ gs::ICPResult gs::GetRegistrationResultAndCorrespondences(std::vector<gs::Point*
 		std::vector<gs::Correspondence> corrs_set_private;
 		gs::Point p, x;
 		int s_id = 0;
-		kdnode* kdnode_ = 0;
 #pragma omp for nowait
 		for (int i = 0; i < dynamicPointCloud.size(); i++)
 		{
@@ -79,12 +78,11 @@ gs::ICPResult gs::GetRegistrationResultAndCorrespondences(std::vector<gs::Point*
 			randSample = i;
 			p = *dynamicPointCloud[randSample];
 			kdres* kdset1 = kd_nearest3f(tree, p.pos[0], p.pos[1], p.pos[2]);
-			kd_res_node(kdset1, &kdnode_);
-			s_id = kd2id[kdnode_];
+			s_id = (int)(intptr_t)kd_res_item_data(kdset1);
 			x = *staticPointCloud[s_id];
-			distance= std::sqrt(square_error(&x, &p));
-			if (distance < max_distance) {
-				cost_private += pow(distance, 2.0);
+			double sq_dist = square_error(&x, &p);
+			if (sq_dist < max_distance * max_distance) {
+				cost_private += sq_dist;
 				corrs_set_private.push_back(gs::Correspondence(s_id, randSample));
 			}
 			kd_res_free(kdset1);
@@ -235,7 +233,7 @@ void gs::ComputeTransformation_Point2Point_SHIFT(std::vector<Point*>& dynamicPoi
 	}
 }
 
-bool cmp_corr(std::pair<float, int>& a, std::pair<float, int>& b) {
+bool cmp_corr(std::pair<double, int>& a, std::pair<double, int>& b) {
 	return a.first < b.first;
 }
 
@@ -250,16 +248,14 @@ void gs::RejectCorrespondence(std::vector<Point*>& dynamicPointCloud,
 	else if(reject_type == Trimmed_Ratio) {
 		int num_trimmed = (int)corrs.size() * trimmed_ratio;
 		std::vector<Correspondence> corr_tmp;
-		std::vector<std::pair<float, int>> corr_dis_index;
+		std::vector<std::pair<double, int>> corr_dis_index;
 		float dis;
 		Point d, s;
 		for (int i = 0; i < corrs.size(); ++i) {
 			d = *dynamicPointCloud[corrs[i].d];
 			s = *staticPointCloud[corrs[i].s];
-			dis = std::sqrt(pow(d.pos[0] - s.pos[0], 2.0) + 
-							pow(d.pos[1] - s.pos[1], 2.0) + 
-							pow(d.pos[2] - s.pos[2], 2.0));
-			corr_dis_index.push_back(std::make_pair(dis, i));
+			double sq_dis = square_error(&d, &s);
+			corr_dis_index.push_back(std::make_pair(sq_dis, i));
 		}
 		std::sort(corr_dis_index.begin(), corr_dis_index.end(), cmp_corr);
 		for (int i = 0; i < num_trimmed; ++i) {
@@ -300,7 +296,6 @@ void gs::icp(std::vector<Point*> &dynamicPointCloud,
 	// construct a kd-tree index:
 	kdtree* kdtree_= kd_create(3);
 	kdnode* kdnode_=0;
-	std::unordered_map<kdnode*, int> kd2id;
 	//computeCloudMean(staticPointCloud, &staticMid);
 
 	// Apply Global Shit
@@ -323,17 +318,15 @@ void gs::icp(std::vector<Point*> &dynamicPointCloud,
 	// create the kd tree
 	for (int i = 0; i < staticPointCloud.size(); i++)
 	{
-		kd_insert3(kdtree_, staticPointCloud[i]->pos[0], staticPointCloud[i]->pos[1], staticPointCloud[i]->pos[2], 0, &kdnode_);
-		kd2id.insert(std::make_pair(kdnode_, i));
+		kd_insert3(kdtree_, staticPointCloud[i]->pos[0], staticPointCloud[i]->pos[1], staticPointCloud[i]->pos[2], (void*)(intptr_t)i, &kdnode_);
 	}
 
-	gs::GetRegistrationResultAndCorrespondences(dynamicPointCloud, staticPointCloud, kdtree_, kd2id, sample_ratio,icp_para.max_distance,result);
+	gs::GetRegistrationResultAndCorrespondences(dynamicPointCloud, staticPointCloud, kdtree_, sample_ratio,icp_para.max_distance,result);
 	for (int iter = 0; iter < maxIterations; iter++)
 	{	
 		std::ostringstream ss;
 		ss << "Iteration:" << iter << " RMSE Cost:" << result.rmse<<"\n";
-		std::string s(ss.str());
-		printf(s.c_str());
+		std::cout << ss.str();
 
 		if (icp_para.trans_type == RIGID) {
 			// Reject outlier correspondence
@@ -372,7 +365,7 @@ void gs::icp(std::vector<Point*> &dynamicPointCloud,
 		}
 
 		double pre_rmse = result.rmse;
-		gs::GetRegistrationResultAndCorrespondences(dynamicPointCloud, staticPointCloud, kdtree_, kd2id, sample_ratio,icp_para.max_distance,result);
+		gs::GetRegistrationResultAndCorrespondences(dynamicPointCloud, staticPointCloud, kdtree_, sample_ratio,icp_para.max_distance,result);
 		if (std::abs(result.rmse - pre_rmse) < icp_para.rmse_threshold) {
 			break;
 		}

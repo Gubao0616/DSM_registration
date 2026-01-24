@@ -143,7 +143,7 @@ void icpExample()
 	printf("Alignment Error: %0.5f \n", alignmentError);
 }
 
-void main()
+int main()
 {
 	/// ICP test
 	//std::string pts1_path = "J:\\xuningli\\3DDataRegistration\\REG\\icp_2010\\data\\als.txt";
@@ -167,7 +167,5 @@ void main()
 	
 	//icpExample();
 
-
-
-	system("pause");
+	return 0;
 }
