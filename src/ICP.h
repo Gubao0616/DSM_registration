@@ -31,6 +31,7 @@ affine transforms are solved using SVD.
 #include <sstream>
 #include <iostream>
 #include <omp.h>
+#include <cstdint>
 
 
 namespace gs
@@ -145,7 +146,6 @@ namespace gs
 	ICPResult GetRegistrationResultAndCorrespondences(std::vector<gs::Point*>& dynamicPointCloud,
 		std::vector<gs::Point*>& staticPointCloud,
 		kdtree* tree,
-		std::unordered_map<kdnode*, int>& kd2id,
 		double sample_ratio,
 		double max_distance, 
 		ICPResult& result);
