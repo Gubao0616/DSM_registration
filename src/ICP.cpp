@@ -1,5 +1,6 @@
 #include "ICP.h"
 #include <algorithm>
+#include <cstdint>
 gs::ICPResult::ICPResult() {
 	std::vector<Correspondence> empty_set;
 	this->correspondence_set = empty_set;
@@ -53,7 +54,6 @@ void check_corr(std::vector<gs::Correspondence> corr_set) {
 gs::ICPResult gs::GetRegistrationResultAndCorrespondences(std::vector<gs::Point*>& dynamicPointCloud,
 	std::vector<gs::Point*>& staticPointCloud,
 	kdtree* tree,
-	std::unordered_map<kdnode*, int>& kd2id,
 	double sample_ratio,
 	double max_distance,
 	gs::ICPResult& result)
@@ -70,22 +70,21 @@ gs::ICPResult gs::GetRegistrationResultAndCorrespondences(std::vector<gs::Point*
 		std::vector<gs::Correspondence> corrs_set_private;
 		gs::Point p, x;
 		int s_id = 0;
-		kdnode* kdnode_ = 0;
+
 #pragma omp for nowait
 		for (int i = 0; i < dynamicPointCloud.size(); i++)
 		{
-			//std::cout << i << std::endl;
-			int randSample = std::rand() % dynamicPointCloud.size();
-			randSample = i;
-			p = *dynamicPointCloud[randSample];
+			p = *dynamicPointCloud[i];
 			kdres* kdset1 = kd_nearest3f(tree, p.pos[0], p.pos[1], p.pos[2]);
-			kd_res_node(kdset1, &kdnode_);
-			s_id = kd2id[kdnode_];
+
+            // Direct data retrieval, avoiding map lookup
+			s_id = (int)(intptr_t)kd_res_item_data(kdset1);
+
 			x = *staticPointCloud[s_id];
 			distance= std::sqrt(square_error(&x, &p));
 			if (distance < max_distance) {
 				cost_private += pow(distance, 2.0);
-				corrs_set_private.push_back(gs::Correspondence(s_id, randSample));
+				corrs_set_private.push_back(gs::Correspondence(s_id, i));
 			}
 			kd_res_free(kdset1);
 		}
@@ -300,7 +299,6 @@ void gs::icp(std::vector<Point*> &dynamicPointCloud,
 	// construct a kd-tree index:
 	kdtree* kdtree_= kd_create(3);
 	kdnode* kdnode_=0;
-	std::unordered_map<kdnode*, int> kd2id;
 	//computeCloudMean(staticPointCloud, &staticMid);
 
 	// Apply Global Shit
@@ -323,17 +321,15 @@ void gs::icp(std::vector<Point*> &dynamicPointCloud,
 	// create the kd tree
 	for (int i = 0; i < staticPointCloud.size(); i++)
 	{
-		kd_insert3(kdtree_, staticPointCloud[i]->pos[0], staticPointCloud[i]->pos[1], staticPointCloud[i]->pos[2], 0, &kdnode_);
-		kd2id.insert(std::make_pair(kdnode_, i));
+		kd_insert3(kdtree_, staticPointCloud[i]->pos[0], staticPointCloud[i]->pos[1], staticPointCloud[i]->pos[2], (void*)(intptr_t)i, &kdnode_);
 	}
 
-	gs::GetRegistrationResultAndCorrespondences(dynamicPointCloud, staticPointCloud, kdtree_, kd2id, sample_ratio,icp_para.max_distance,result);
+	gs::GetRegistrationResultAndCorrespondences(dynamicPointCloud, staticPointCloud, kdtree_, sample_ratio,icp_para.max_distance,result);
 	for (int iter = 0; iter < maxIterations; iter++)
 	{	
 		std::ostringstream ss;
 		ss << "Iteration:" << iter << " RMSE Cost:" << result.rmse<<"\n";
-		std::string s(ss.str());
-		printf(s.c_str());
+		std::cout << ss.str();
 
 		if (icp_para.trans_type == RIGID) {
 			// Reject outlier correspondence
@@ -372,7 +368,7 @@ void gs::icp(std::vector<Point*> &dynamicPointCloud,
 		}
 
 		double pre_rmse = result.rmse;
-		gs::GetRegistrationResultAndCorrespondences(dynamicPointCloud, staticPointCloud, kdtree_, kd2id, sample_ratio,icp_para.max_distance,result);
+		gs::GetRegistrationResultAndCorrespondences(dynamicPointCloud, staticPointCloud, kdtree_, sample_ratio,icp_para.max_distance,result);
 		if (std::abs(result.rmse - pre_rmse) < icp_para.rmse_threshold) {
 			break;
 		}
