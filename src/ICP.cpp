@@ -78,8 +78,8 @@ gs::ICPResult gs::GetRegistrationResultAndCorrespondences(std::vector<gs::Point*
 			int randSample = std::rand() % dynamicPointCloud.size();
 			randSample = i;
 			p = *dynamicPointCloud[randSample];
-			kdres* kdset1 = kd_nearest3f(tree, p.pos[0], p.pos[1], p.pos[2]);
-			kd_res_node(kdset1, &kdnode_);
+			// Optimized: Use kd_nearest_node3 to avoid memory allocation for kdres and res_node
+			kdnode_ = kd_nearest_node3(tree, p.pos[0], p.pos[1], p.pos[2]);
 			s_id = kd2id[kdnode_];
 			x = *staticPointCloud[s_id];
 			distance= std::sqrt(square_error(&x, &p));
@@ -87,7 +87,6 @@ gs::ICPResult gs::GetRegistrationResultAndCorrespondences(std::vector<gs::Point*
 				cost_private += pow(distance, 2.0);
 				corrs_set_private.push_back(gs::Correspondence(s_id, randSample));
 			}
-			kd_res_free(kdset1);
 		}
 #pragma omp critical
 		{
