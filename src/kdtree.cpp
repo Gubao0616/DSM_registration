@@ -513,6 +513,45 @@ struct kdres *kd_nearest3f(struct kdtree *tree, float x, float y, float z)
 	return kd_nearest(tree, pos);
 }
 
+struct kdnode *kd_nearest_node3(struct kdtree *kd, double x, double y, double z)
+{
+	struct kdnode *result;
+	double dist_sq;
+	double pos[3];
+	/* Stack allocated hyperrect buffers */
+	double min[3];
+	double max[3];
+	struct kdhyperrect rect;
+
+	if (!kd) return 0;
+	if (!kd->rect) return 0;
+
+	/* We only support 3D trees here */
+	if (kd->dim != 3) return 0;
+
+	pos[0] = x; pos[1] = y; pos[2] = z;
+
+	/* Initialize stack hyperrect */
+	rect.dim = 3;
+	rect.min = min;
+	rect.max = max;
+	memcpy(min, kd->rect->min, 3 * sizeof(double));
+	memcpy(max, kd->rect->max, 3 * sizeof(double));
+
+	/* Our first guesstimate is the root node */
+	result = kd->root;
+	if (!result) return 0;
+	dist_sq = 0;
+	dist_sq += SQ(result->pos[0] - pos[0]);
+	dist_sq += SQ(result->pos[1] - pos[1]);
+	dist_sq += SQ(result->pos[2] - pos[2]);
+
+	/* Search for the nearest neighbour recursively */
+	kd_nearest_i(kd->root, pos, &result, &dist_sq, &rect);
+
+	return result;
+}
+
 /* ---- nearest N search ---- */
 /*
 static kdres *kd_nearest_n(struct kdtree *kd, const double *pos, int num)
