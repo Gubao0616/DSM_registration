@@ -406,6 +406,124 @@ static void kd_nearest_i(struct kdnode *node, const double *pos, struct kdnode *
 	}
 }
 
+struct kdhyperrect3 {
+	double min[3];
+	double max[3];
+};
+
+static double hyperrect_dist_sq3(struct kdhyperrect3 *rect, const double *pos)
+{
+	int i;
+	double result = 0;
+
+	for (i=0; i < 3; i++) {
+		if (pos[i] < rect->min[i]) {
+			result += SQ(rect->min[i] - pos[i]);
+		} else if (pos[i] > rect->max[i]) {
+			result += SQ(rect->max[i] - pos[i]);
+		}
+	}
+
+	return result;
+}
+
+static void kd_nearest_i3(struct kdnode *node, const double *pos, struct kdnode **result, double *result_dist_sq, struct kdhyperrect3* rect)
+{
+	int dir = node->dir;
+	int i;
+	double dummy, dist_sq;
+	struct kdnode *nearer_subtree, *farther_subtree;
+	double *nearer_hyperrect_coord, *farther_hyperrect_coord;
+
+	/* Decide whether to go left or right in the tree */
+	dummy = pos[dir] - node->pos[dir];
+	if (dummy <= 0) {
+		nearer_subtree = node->left;
+		farther_subtree = node->right;
+		nearer_hyperrect_coord = rect->max + dir;
+		farther_hyperrect_coord = rect->min + dir;
+	} else {
+		nearer_subtree = node->right;
+		farther_subtree = node->left;
+		nearer_hyperrect_coord = rect->min + dir;
+		farther_hyperrect_coord = rect->max + dir;
+	}
+
+	if (nearer_subtree) {
+		/* Slice the hyperrect to get the hyperrect of the nearer subtree */
+		dummy = *nearer_hyperrect_coord;
+		*nearer_hyperrect_coord = node->pos[dir];
+		/* Recurse down into nearer subtree */
+		kd_nearest_i3(nearer_subtree, pos, result, result_dist_sq, rect);
+		/* Undo the slice */
+		*nearer_hyperrect_coord = dummy;
+	}
+
+	/* Check the distance of the point at the current node, compare it
+	 * with our best so far */
+	dist_sq = 0;
+	for(i=0; i < 3; i++) {
+		dist_sq += SQ(node->pos[i] - pos[i]);
+	}
+	if (dist_sq < *result_dist_sq) {
+		*result = node;
+		*result_dist_sq = dist_sq;
+	}
+
+	if (farther_subtree) {
+		/* Get the hyperrect of the farther subtree */
+		dummy = *farther_hyperrect_coord;
+		*farther_hyperrect_coord = node->pos[dir];
+		/* Check if we have to recurse down by calculating the closest
+		 * point of the hyperrect and see if it's closer than our
+		 * minimum distance in result_dist_sq. */
+		if (hyperrect_dist_sq3(rect, pos) < *result_dist_sq) {
+			/* Recurse down into farther subtree */
+			kd_nearest_i3(farther_subtree, pos, result, result_dist_sq, rect);
+		}
+		/* Undo the slice on the hyperrect */
+		*farther_hyperrect_coord = dummy;
+	}
+}
+
+struct kdnode *kd_nearest_node3(struct kdtree *tree, double x, double y, double z)
+{
+	double pos[3];
+	struct kdhyperrect3 rect;
+	struct kdnode *result;
+	double dist_sq;
+	int i;
+
+	if (!tree) return 0;
+	if (!tree->rect) return 0;
+
+	pos[0] = x;
+	pos[1] = y;
+	pos[2] = z;
+
+	/* Copy the bounding hyperrectangle */
+	for(i=0; i<3; ++i) {
+		rect.min[i] = tree->rect->min[i];
+		rect.max[i] = tree->rect->max[i];
+	}
+
+	/* Our first guesstimate is the root node */
+	result = tree->root;
+	dist_sq = 0;
+	for (i = 0; i < 3; i++)
+		dist_sq += SQ(result->pos[i] - pos[i]);
+
+	/* Search for the nearest neighbour recursively */
+	kd_nearest_i3(tree->root, pos, &result, &dist_sq, &rect);
+
+	return result;
+}
+
+void *kd_node_get_data(struct kdnode *node)
+{
+    return node ? node->data : 0;
+}
+
 struct kdres *kd_nearest(struct kdtree *kd, const double *pos)
 {
 	struct kdhyperrect *rect;
