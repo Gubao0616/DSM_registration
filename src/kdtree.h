@@ -80,6 +80,8 @@ struct kdres *kd_nearest(struct kdtree *tree, const double *pos);
 struct kdres *kd_nearestf(struct kdtree *tree, const float *pos);
 struct kdres *kd_nearest3(struct kdtree *tree, double x, double y, double z);
 struct kdres *kd_nearest3f(struct kdtree *tree, float x, float y, float z);
+struct kdnode *kd_nearest_node3(struct kdtree *tree, double x, double y, double z);
+void *kd_node_get_data(struct kdnode *node);
 
 /* Find the N nearest nodes from a given point.
  *
